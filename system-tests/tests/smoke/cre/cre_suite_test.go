@@ -4,9 +4,9 @@ import (
 	"os"
 	"testing"
 
-	"github.com/stretchr/testify/require"
-
 	t_helpers "github.com/smartcontractkit/chainlink/system-tests/tests/test-helpers"
+
+	"github.com/stretchr/testify/require"
 )
 
 //////////// SMOKE TESTS /////////////
@@ -139,6 +139,10 @@ func Test_CRE_V2_EVM_Suite(t *testing.T) {
 
 	t.Run("[v2] EVM LogTrigger - "+topology, func(t *testing.T) {
 		ExecuteEVMLogTriggerTest(t, testEnv)
+	})
+
+	t.Run("[v2] EVM LogTrigger User Error - "+topology, func(t *testing.T) {
+		ExecuteEVMLogTriggerUserErrorTest(t, testEnv)
 	})
 }
 
