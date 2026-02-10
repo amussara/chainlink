@@ -1,5 +1,5 @@
 # This file defines public plugins to be installed via `loopinstall`.
-
+#
 # Common plugin configuration
 defaults:
   # The `-s` flag is added to strip debug information from the binary to reduce
@@ -10,7 +10,7 @@ defaults:
 plugins:
   aptos:
     - moduleURI: "github.com/smartcontractkit/chainlink-aptos"
-      gitRef: "v0.0.0-20251212131933-e5e85d6fa4d3"
+      gitRef: "e7509b6587d3661771b6d156e6cba5ba43375ef8"
       installPath: "./cmd/chainlink-aptos"
 
   sui:
@@ -20,9 +20,7 @@ plugins:
 
   cosmos:
     - moduleURI: "github.com/smartcontractkit/chainlink-cosmos"
-      # Git reference - can be a tag, branch, or commit hash
-      # If not specified, uses the latest version.
-      gitRef: "f740e9ae54e79762991bdaf8ad6b50363261c056" # 2025-02-07
+      gitRef: "ad58cb0ca81023ee25a3be3bcf0cd6c266473cce" # 2026-02-16
       installPath: "./pkg/cosmos/cmd/chainlink-cosmos"
       # These will be copied into /usr/lib in the container.
       libs:
