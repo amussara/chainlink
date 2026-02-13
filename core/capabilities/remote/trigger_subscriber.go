@@ -354,7 +354,7 @@ func (s *triggerSubscriber) Receive(_ context.Context, msg *types.MessageBody) {
 			s.lggr.Errorw("received trigger registration status message with nil trigger registration metadata", "sender", sender)
 			return
 		}
-		s.mu.RLock()
+		s.mu.Lock()
 
 		triggerMap, ok := s.registeredWorkflows[meta.WorkflowId]
 		if !ok {
@@ -362,7 +362,7 @@ func (s *triggerSubscriber) Receive(_ context.Context, msg *types.MessageBody) {
 			s.registeredWorkflows[meta.WorkflowId] = triggerMap
 		}
 		reg, found := triggerMap[meta.TriggerId]
-		s.mu.RUnlock()
+		s.mu.Unlock()
 
 		if !found {
 			s.lggr.Warnw("received trigger registration status message for unregistered workflow", "workflowID", SanitizeLogString(meta.WorkflowId), "triggerID", SanitizeLogString(meta.TriggerId), "sender", sender)
