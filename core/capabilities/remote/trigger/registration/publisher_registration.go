@@ -38,7 +38,7 @@ type PublisherRegistration struct {
 	underlyingTrigger commoncap.TriggerCapability
 
 	eventForwardingChannel               chan commoncap.TriggerResponse
-	underlyingTriggerRegistrationRequest commoncap.TriggerRegistrationRequest
+	underlyingTriggerRegistrationRequest *commoncap.TriggerRegistrationRequest
 
 	peerRequestsCache *messagecache.MessageCache[string, p2ptypes.PeerID]
 
@@ -52,9 +52,9 @@ type PublisherRegistration struct {
 
 func NewPublisherRegistration(lggr logger.Logger,
 	underlying commoncap.TriggerCapability, // This is passed in and not read from dynamic config, reading from dynamic config introduces the possibility that
-	// the registration would register on a different underlying trigger than it unregisters from, this is a bug in the legacy code.
-	// If the underlying trigger changes, then this would take effect on a new registration only, that is to say the existing registration
-	// would need to be allowed to expire, this is the same behaviour as the legacy code.
+// the registration would register on a different underlying trigger than it unregisters from, this is a bug in the legacy code.
+// If the underlying trigger changes, then this would take effect on a new registration only, that is to say the existing registration
+// would need to be allowed to expire, this is the same behaviour as the legacy code.
 	triggerID string,
 	workflowID string,
 	capabilityID string,
@@ -139,7 +139,7 @@ func (pr *PublisherRegistration) AddRegistrationRequest(ctx context.Context, sen
 	}
 
 	callbackCh, err := pr.underlyingTrigger.RegisterTrigger(ctx, unmarshalled)
-	//	pr.underlyingTriggerRegistrationRequest = unmarshalled
+	pr.underlyingTriggerRegistrationRequest = &unmarshalled
 	registrationStatus := types.RegistrationStatus_REGISTERED
 	var errMsg string
 	if err != nil {
@@ -204,7 +204,7 @@ func (pr *PublisherRegistration) Close(ctx context.Context) error {
 	pr.wg.Wait()
 
 	if pr.registrationStatus == types.RegistrationStatus_REGISTERED {
-		unregisterErr := pr.underlyingTrigger.UnregisterTrigger(ctx, pr.underlyingTriggerRegistrationRequest)
+		unregisterErr := pr.underlyingTrigger.UnregisterTrigger(ctx, *pr.underlyingTriggerRegistrationRequest)
 		if unregisterErr != nil {
 			return fmt.Errorf("failed to unregister from underlying trigger, workflow ID %s, trigger ID %s: %w",
 				pr.workflowID, pr.triggerID, unregisterErr)
