@@ -23,7 +23,7 @@ const (
 	sendChannelBufferSize = 1000
 )
 
-const registrationStatusUpdateCacheKey = "publisher_registration"
+const registrationStatusUpdateCacheKey = "subscriber_registration"
 
 type SubscriberRegistration struct {
 	lggr              logger.Logger

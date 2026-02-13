@@ -34,7 +34,7 @@ func Test_RemoteTriggerCapability_EventForwarding(t *testing.T) {
 	var err error
 	numCapabilityPeers := 10
 	var underlyingTriggers []commoncap.TriggerCapability
-	broadcaster := NewTriggerBroadcaster(100, nil)
+	broadcaster := NewTriggerBroadcaster(t, 100, nil)
 	underlyingTriggers, err = broadcaster.CreateTriggerCapabilities(numCapabilityPeers)
 	require.NoError(t, err)
 
@@ -72,7 +72,7 @@ func Test_RemoteTriggerCapability_EventForwarding_WithTriggerID(t *testing.T) {
 	var err error
 	numCapabilityPeers := 10
 	var underlyingTriggers []commoncap.TriggerCapability
-	broadcaster := NewTriggerBroadcaster(100, nil)
+	broadcaster := NewTriggerBroadcaster(t, 100, nil)
 	underlyingTriggers, err = broadcaster.CreateTriggerCapabilities(numCapabilityPeers)
 	require.NoError(t, err)
 
@@ -111,7 +111,7 @@ func Test_RemoteTriggerCapability_WaitForTriggerRegistration(t *testing.T) {
 	var err error
 	numCapabilityPeers := 10
 	var underlyingTriggers []commoncap.TriggerCapability
-	broadcaster := NewTriggerBroadcaster(100, nil)
+	broadcaster := NewTriggerBroadcaster(t, 100, nil)
 	underlyingTriggers, err = broadcaster.CreateTriggerCapabilities(numCapabilityPeers)
 	require.NoError(t, err)
 
@@ -152,7 +152,7 @@ func Test_RemoteTriggerCapability_WaitForTriggerRegistrationCapabilityError(t *t
 	var err error
 	numCapabilityPeers := 10
 	var underlyingTriggers []commoncap.TriggerCapability
-	broadcaster := NewTriggerBroadcaster(100, capError)
+	broadcaster := NewTriggerBroadcaster(t, 100, capError)
 	underlyingTriggers, err = broadcaster.CreateTriggerCapabilities(numCapabilityPeers)
 	require.NoError(t, err)
 
@@ -189,7 +189,7 @@ func Test_RemoteTriggerCapability_WaitForTriggerRegistrationError(t *testing.T) 
 	var err error
 	numCapabilityPeers := 10
 	var underlyingTriggers []commoncap.TriggerCapability
-	broadcaster := NewTriggerBroadcaster(100, regError)
+	broadcaster := NewTriggerBroadcaster(t, 100, regError)
 	underlyingTriggers, err = broadcaster.CreateTriggerCapabilities(numCapabilityPeers)
 	require.NoError(t, err)
 
@@ -226,7 +226,7 @@ func Test_RemoteTriggerCapability_WaitForTriggerRegistrationTimeout(t *testing.T
 	var err error
 	numCapabilityPeers := 10
 	var underlyingTriggers []commoncap.TriggerCapability
-	broadcaster := NewTriggerBroadcaster(100, nil)
+	broadcaster := NewTriggerBroadcaster(t, 100, nil)
 	underlyingTriggers, err = broadcaster.CreateTriggerCapabilities(numCapabilityPeers)
 	require.NoError(t, err)
 
@@ -268,7 +268,7 @@ func Test_RemoteTriggerCapability_TriggerUnregisters(t *testing.T) {
 	var err error
 	numCapabilityPeers := 10
 	var underlyingTriggers []commoncap.TriggerCapability
-	broadcaster := NewTriggerBroadcaster(100, nil)
+	broadcaster := NewTriggerBroadcaster(t, 100, nil)
 	underlyingTriggers, err = broadcaster.CreateTriggerCapabilities(numCapabilityPeers)
 	require.NoError(t, err)
 
@@ -315,7 +315,7 @@ func Test_RemoteTriggerCapability_TriggerUnregisters_WithTriggerID(t *testing.T)
 	var err error
 	numCapabilityPeers := 10
 	var underlyingTriggers []commoncap.TriggerCapability
-	broadcaster := NewTriggerBroadcaster(100, nil)
+	broadcaster := NewTriggerBroadcaster(t, 100, nil)
 	underlyingTriggers, err = broadcaster.CreateTriggerCapabilities(numCapabilityPeers)
 	require.NoError(t, err)
 
@@ -367,7 +367,7 @@ func Test_RemoteTriggerCapability_TriggerRegistrationErrorRecovery(t *testing.T)
 	var err error
 	numCapabilityPeers := 10
 	var underlyingTriggers []commoncap.TriggerCapability
-	broadcaster := NewTriggerBroadcaster(100, capError)
+	broadcaster := NewTriggerBroadcaster(t, 100, capError)
 	underlyingTriggers, err = broadcaster.CreateTriggerCapabilities(numCapabilityPeers)
 	require.NoError(t, err)
 
@@ -490,13 +490,15 @@ func (s *ThreadSafeSlice[T]) GetAll() []T {
 }
 
 type triggerBroadcaster struct {
+	t               *testing.T
 	err             error
 	triggers        []*broadcasterTestTrigger
 	eventBufferSize int
 }
 
-func NewTriggerBroadcaster(eventBufferSize int, err error) *triggerBroadcaster {
+func NewTriggerBroadcaster(t *testing.T, eventBufferSize int, err error) *triggerBroadcaster {
 	return &triggerBroadcaster{
+		t:               t,
 		err:             err,
 		eventBufferSize: eventBufferSize,
 	}
@@ -522,6 +524,7 @@ func (t *triggerBroadcaster) CreateTriggerCapabilities(num int) ([]commoncap.Tri
 
 func (t *triggerBroadcaster) newTriggerCapability() (commoncap.TriggerCapability, error) {
 	trigger := &broadcasterTestTrigger{
+		t:   t.t,
 		err: t.err,
 		ch:  make(chan commoncap.TriggerResponse, t.eventBufferSize),
 	}
@@ -539,6 +542,7 @@ func (t *triggerBroadcaster) SendTriggerResponse(resp commoncap.TriggerResponse)
 type broadcasterTestTrigger struct {
 	mu sync.Mutex
 
+	t   *testing.T
 	err error
 	ch  chan commoncap.TriggerResponse
 
@@ -569,6 +573,7 @@ type registerTriggerResponse struct {
 }
 
 func (t *broadcasterTestTrigger) RegisterTrigger(ctx context.Context, req commoncap.TriggerRegistrationRequest) (<-chan commoncap.TriggerResponse, error) {
+	require.NotNil(t.t, req)
 	t.registered.Store(true)
 	return t.ch, t.GetError()
 }
@@ -578,6 +583,7 @@ func (t *broadcasterTestTrigger) IsTriggerRegistered() bool {
 }
 
 func (t *broadcasterTestTrigger) UnregisterTrigger(ctx context.Context, req commoncap.TriggerRegistrationRequest) error {
+	require.NotNil(t.t, req)
 	t.registered.Store(false)
 	return nil
 }

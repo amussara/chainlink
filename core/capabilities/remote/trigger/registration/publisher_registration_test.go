@@ -20,10 +20,15 @@ import (
 )
 
 type testTriggerCapability struct {
+	t   *testing.T
 	err error
 }
 
 var _ commoncap.TriggerCapability = (*testTriggerCapability)(nil)
+
+func newTestTriggerCapability(t *testing.T, err error) *testTriggerCapability {
+	return &testTriggerCapability{t: t, err: err}
+}
 
 func (t *testTriggerCapability) Info(ctx context.Context) (commoncap.CapabilityInfo, error) {
 	return commoncap.CapabilityInfo{
@@ -32,11 +37,13 @@ func (t *testTriggerCapability) Info(ctx context.Context) (commoncap.CapabilityI
 }
 
 func (t *testTriggerCapability) RegisterTrigger(ctx context.Context, req commoncap.TriggerRegistrationRequest) (<-chan commoncap.TriggerResponse, error) {
+	require.NotNil(t.t, req)
 	ch := make(chan commoncap.TriggerResponse, 1)
 	return ch, t.err
 }
 
 func (t *testTriggerCapability) UnregisterTrigger(ctx context.Context, req commoncap.TriggerRegistrationRequest) error {
+	require.NotNil(t.t, req)
 	return nil
 }
 
@@ -56,7 +63,7 @@ func TestMultipleAddedRequests_SuccessfulTriggerRegistration(t *testing.T) {
 	capabilityID := "test-capability"
 
 	var sendCalls []sendCall
-	pr := registration.NewPublisherRegistration(lggr, &testTriggerCapability{err: nil}, triggerID, workflowID,
+	pr := registration.NewPublisherRegistration(lggr, newTestTriggerCapability(t, nil), triggerID, workflowID,
 		capabilityID, 1, "triggerCap", func(peerID p2ptypes.PeerID, msgBody *types.MessageBody) error {
 			sendCalls = append(sendCalls, sendCall{peerID, msgBody})
 			return nil
@@ -141,7 +148,7 @@ func TestMultipleAddedRequests_TriggerRegistrationError(t *testing.T) {
 
 	var sendCalls []sendCall
 
-	pr := registration.NewPublisherRegistration(lggr, &testTriggerCapability{err: errors.New("its borken")},
+	pr := registration.NewPublisherRegistration(lggr, newTestTriggerCapability(t, errors.New("its borken")),
 		triggerID, workflowID, capabilityID, 1, "triggerCap", func(peerID p2ptypes.PeerID, msgBody *types.MessageBody) error {
 			sendCalls = append(sendCalls, sendCall{peerID, msgBody})
 			return nil
@@ -238,7 +245,7 @@ func TestMultipleAddedRequests_TriggerRegistrationCapabilityUserError(t *testing
 
 	var sendCalls []sendCall
 
-	pr := registration.NewPublisherRegistration(lggr, &testTriggerCapability{err: caperrors.NewPublicUserError(errors.New("its borken"), caperrors.InvalidArgument)},
+	pr := registration.NewPublisherRegistration(lggr, newTestTriggerCapability(t, caperrors.NewPublicUserError(errors.New("its borken"), caperrors.InvalidArgument)),
 		triggerID, workflowID, capabilityID, 1, "triggerCap",
 		func(peerID p2ptypes.PeerID, msgBody *types.MessageBody) error {
 			sendCalls = append(sendCalls, sendCall{peerID, msgBody})
@@ -336,7 +343,7 @@ func TestMultipleAddedRequests_TriggerRegistrationInitiallyErrorsThenRecovers(t 
 
 	var sendCalls []sendCall
 
-	testCapability := &testTriggerCapability{err: errors.New("its borken")}
+	testCapability := newTestTriggerCapability(t, errors.New("its borken"))
 	pr := registration.NewPublisherRegistration(lggr, testCapability, triggerID, workflowID, capabilityID, 1,
 		"triggerCap", func(peerID p2ptypes.PeerID, msgBody *types.MessageBody) error {
 			sendCalls = append(sendCalls, sendCall{peerID, msgBody})

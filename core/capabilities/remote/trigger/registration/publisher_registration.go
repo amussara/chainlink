@@ -139,6 +139,7 @@ func (pr *PublisherRegistration) AddRegistrationRequest(ctx context.Context, sen
 	}
 
 	callbackCh, err := pr.underlyingTrigger.RegisterTrigger(ctx, unmarshalled)
+	//	pr.underlyingTriggerRegistrationRequest = unmarshalled
 	registrationStatus := types.RegistrationStatus_REGISTERED
 	var errMsg string
 	if err != nil {
