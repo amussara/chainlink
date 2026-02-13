@@ -202,7 +202,7 @@ func (p *triggerPublisher) Receive(_ context.Context, msg *types.MessageBody) {
 			reg = registration.NewPublisherRegistration(p.lggr,
 				cfg.underlying,
 				req.TriggerID, req.Metadata.WorkflowID,
-				p.capabilityID, cfg.capDonInfo.ID, p.capMethodName, p.dispatcher.Send)
+				p.capabilityID, cfg.capDonInfo.ID, p.capMethodName, p.dispatcher)
 
 			p.registrations[key] = reg
 			p.wg.Add(1)

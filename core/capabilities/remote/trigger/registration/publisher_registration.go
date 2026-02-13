@@ -27,7 +27,7 @@ type PublisherRegistration struct {
 	wg     sync.WaitGroup
 	stopCh services.StopChan
 
-	sendToDispatcher func(peerID p2ptypes.PeerID, msgBody *types.MessageBody) error
+	dispatcher types.Dispatcher
 
 	triggerID       string
 	workflowID      string
@@ -52,15 +52,15 @@ type PublisherRegistration struct {
 
 func NewPublisherRegistration(lggr logger.Logger,
 	underlying commoncap.TriggerCapability, // This is passed in and not read from dynamic config, reading from dynamic config introduces the possibility that
-// the registration would register on a different underlying trigger than it unregisters from, this is a bug in the legacy code.
-// If the underlying trigger changes, then this would take effect on a new registration only, that is to say the existing registration
-// would need to be allowed to expire, this is the same behaviour as the legacy code.
+	// the registration would register on a different underlying trigger than it unregisters from, this is a bug in the legacy code.
+	// If the underlying trigger changes, then this would take effect on a new registration only, that is to say the existing registration
+	// would need to be allowed to expire, this is the same behaviour as the legacy code.
 	triggerID string,
 	workflowID string,
 	capabilityID string,
 	capabilityDonID uint32,
 	capMethodName string,
-	sendToDispatcher func(peerID p2ptypes.PeerID, msgBody *types.MessageBody) error) *PublisherRegistration {
+	dispatcher types.Dispatcher) *PublisherRegistration {
 	return &PublisherRegistration{
 		lggr:                   logger.With(lggr, "workflowID", workflowID, "triggerID", triggerID),
 		stopCh:                 make(services.StopChan),
@@ -71,7 +71,7 @@ func NewPublisherRegistration(lggr logger.Logger,
 		capabilityID:           capabilityID,
 		capabilityDonID:        capabilityDonID,
 		capMethodName:          capMethodName,
-		sendToDispatcher:       sendToDispatcher,
+		dispatcher:             dispatcher,
 		peerRequestsCache:      messagecache.NewMessageCache[string, p2ptypes.PeerID](),
 		eventForwardingChannel: make(chan commoncap.TriggerResponse),
 		createdAt:              time.Now(),
@@ -231,7 +231,7 @@ func (pr *PublisherRegistration) sendTriggerRegistrationStatus(peerID p2ptypes.P
 		},
 		CapabilityMethod: pr.capMethodName,
 	}
-	err := pr.sendToDispatcher(peerID, registrationResponseMessage)
+	err := pr.dispatcher.Send(peerID, registrationResponseMessage)
 	if err != nil {
 		pr.lggr.Errorw("failed to send trigger registration response", "peerID", peerID, "err", err)
 	}

@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/smartcontractkit/chainlink-common/pkg/services"
 	p2ptypes "github.com/smartcontractkit/libocr/ragep2p/types"
 
 	commoncap "github.com/smartcontractkit/chainlink-common/pkg/capabilities"
@@ -62,12 +63,9 @@ func TestMultipleAddedRequests_SuccessfulTriggerRegistration(t *testing.T) {
 	workflowID := "test-workflow"
 	capabilityID := "test-capability"
 
-	var sendCalls []sendCall
+	dispatcher := &testDispatcher{}
 	pr := registration.NewPublisherRegistration(lggr, newTestTriggerCapability(t, nil), triggerID, workflowID,
-		capabilityID, 1, "triggerCap", func(peerID p2ptypes.PeerID, msgBody *types.MessageBody) error {
-			sendCalls = append(sendCalls, sendCall{peerID, msgBody})
-			return nil
-		})
+		capabilityID, 1, "triggerCap", dispatcher)
 
 	peers := make([]p2ptypes.PeerID, 8)
 	require.NoError(t, peers[0].UnmarshalText([]byte(peerID1)))
@@ -95,11 +93,11 @@ func TestMultipleAddedRequests_SuccessfulTriggerRegistration(t *testing.T) {
 	pr.AddRegistrationRequest(context.Background(), peerID2, rawRequest, callerDon, registrationExpiry)
 
 	// Confirm a trigger response message was sent to each peer
-	require.Len(t, sendCalls, 2)
+	require.Len(t, dispatcher.sendCalls, 2)
 
 	foundPeer1 := false
 	foundPeer2 := false
-	for _, call := range sendCalls {
+	for _, call := range dispatcher.sendCalls {
 		require.Equal(t, types.TriggerRegistrationStatus, call.msg.Method)
 		meta := call.msg.GetTriggerRegistrationMetadata()
 		require.Equal(t, types.RegistrationStatus_REGISTERED, meta.Status)
@@ -120,10 +118,10 @@ func TestMultipleAddedRequests_SuccessfulTriggerRegistration(t *testing.T) {
 	pr.AddRegistrationRequest(context.Background(), peerID3, rawRequest, callerDon, registrationExpiry)
 
 	// Confirm a trigger response message was sent to the new peer
-	require.Len(t, sendCalls, 3)
+	require.Len(t, dispatcher.sendCalls, 3)
 
 	foundPeer3 := false
-	for _, call := range sendCalls {
+	for _, call := range dispatcher.sendCalls {
 		if call.peerID == peerID3 {
 			foundPeer3 = true
 			require.Equal(t, types.TriggerRegistrationStatus, call.msg.Method)
@@ -146,13 +144,9 @@ func TestMultipleAddedRequests_TriggerRegistrationError(t *testing.T) {
 	workflowID := "test-workflow"
 	capabilityID := "test-capability"
 
-	var sendCalls []sendCall
-
+	dispatcher := &testDispatcher{}
 	pr := registration.NewPublisherRegistration(lggr, newTestTriggerCapability(t, errors.New("its borken")),
-		triggerID, workflowID, capabilityID, 1, "triggerCap", func(peerID p2ptypes.PeerID, msgBody *types.MessageBody) error {
-			sendCalls = append(sendCalls, sendCall{peerID, msgBody})
-			return nil
-		})
+		triggerID, workflowID, capabilityID, 1, "triggerCap", dispatcher)
 
 	peers := make([]p2ptypes.PeerID, 4)
 	require.NoError(t, peers[0].UnmarshalText([]byte(peerID1)))
@@ -179,11 +173,11 @@ func TestMultipleAddedRequests_TriggerRegistrationError(t *testing.T) {
 	pr.AddRegistrationRequest(context.Background(), peerID2, rawRequest, callerDon, registrationExpiry)
 
 	// Confirm a trigger response message was sent to each peer
-	require.Len(t, sendCalls, 2)
+	require.Len(t, dispatcher.sendCalls, 2)
 
 	foundPeer1 := false
 	foundPeer2 := false
-	for _, call := range sendCalls {
+	for _, call := range dispatcher.sendCalls {
 		require.Equal(t, types.TriggerRegistrationStatus, call.msg.Method)
 		meta := call.msg.GetTriggerRegistrationMetadata()
 		require.Equal(t, types.RegistrationStatus_REGISTRATION_ERROR, meta.Status)
@@ -210,10 +204,10 @@ func TestMultipleAddedRequests_TriggerRegistrationError(t *testing.T) {
 	pr.AddRegistrationRequest(context.Background(), peerID3, rawRequest, callerDon, registrationExpiry)
 
 	// Confirm a trigger response message was sent to the new peer
-	require.Len(t, sendCalls, 3)
+	require.Len(t, dispatcher.sendCalls, 3)
 
 	foundPeer3 := false
-	for _, call := range sendCalls {
+	for _, call := range dispatcher.sendCalls {
 		if call.peerID == peerID3 {
 			foundPeer3 = true
 			require.Equal(t, types.TriggerRegistrationStatus, call.msg.Method)
@@ -243,14 +237,10 @@ func TestMultipleAddedRequests_TriggerRegistrationCapabilityUserError(t *testing
 	workflowID := "test-workflow"
 	capabilityID := "test-capability"
 
-	var sendCalls []sendCall
-
+	dispatcher := &testDispatcher{}
 	pr := registration.NewPublisherRegistration(lggr, newTestTriggerCapability(t, caperrors.NewPublicUserError(errors.New("its borken"), caperrors.InvalidArgument)),
 		triggerID, workflowID, capabilityID, 1, "triggerCap",
-		func(peerID p2ptypes.PeerID, msgBody *types.MessageBody) error {
-			sendCalls = append(sendCalls, sendCall{peerID, msgBody})
-			return nil
-		})
+		dispatcher)
 
 	peers := make([]p2ptypes.PeerID, 4)
 	require.NoError(t, peers[0].UnmarshalText([]byte(peerID1)))
@@ -277,11 +267,11 @@ func TestMultipleAddedRequests_TriggerRegistrationCapabilityUserError(t *testing
 	pr.AddRegistrationRequest(context.Background(), peerID2, rawRequest, callerDon, registrationExpiry)
 
 	// Confirm a trigger response message was sent to each peer
-	require.Len(t, sendCalls, 2)
+	require.Len(t, dispatcher.sendCalls, 2)
 
 	foundPeer1 := false
 	foundPeer2 := false
-	for _, call := range sendCalls {
+	for _, call := range dispatcher.sendCalls {
 		require.Equal(t, types.TriggerRegistrationStatus, call.msg.Method)
 		meta := call.msg.GetTriggerRegistrationMetadata()
 		require.Equal(t, types.RegistrationStatus_REGISTRATION_ERROR, meta.Status)
@@ -308,10 +298,10 @@ func TestMultipleAddedRequests_TriggerRegistrationCapabilityUserError(t *testing
 	pr.AddRegistrationRequest(context.Background(), peerID3, rawRequest, callerDon, registrationExpiry)
 
 	// Confirm a trigger response message was sent to the new peer
-	require.Len(t, sendCalls, 3)
+	require.Len(t, dispatcher.sendCalls, 3)
 
 	foundPeer3 := false
-	for _, call := range sendCalls {
+	for _, call := range dispatcher.sendCalls {
 		if call.peerID == peerID3 {
 			foundPeer3 = true
 			require.Equal(t, types.TriggerRegistrationStatus, call.msg.Method)
@@ -341,14 +331,10 @@ func TestMultipleAddedRequests_TriggerRegistrationInitiallyErrorsThenRecovers(t 
 	workflowID := "test-workflow"
 	capabilityID := "test-capability"
 
-	var sendCalls []sendCall
-
+	dispatcher := &testDispatcher{}
 	testCapability := newTestTriggerCapability(t, errors.New("its borken"))
 	pr := registration.NewPublisherRegistration(lggr, testCapability, triggerID, workflowID, capabilityID, 1,
-		"triggerCap", func(peerID p2ptypes.PeerID, msgBody *types.MessageBody) error {
-			sendCalls = append(sendCalls, sendCall{peerID, msgBody})
-			return nil
-		})
+		"triggerCap", dispatcher)
 
 	peers := make([]p2ptypes.PeerID, 4)
 	require.NoError(t, peers[0].UnmarshalText([]byte(peerID1)))
@@ -375,11 +361,11 @@ func TestMultipleAddedRequests_TriggerRegistrationInitiallyErrorsThenRecovers(t 
 	pr.AddRegistrationRequest(context.Background(), peerID2, rawRequest, callerDon, registrationExpiry)
 
 	// Confirm a trigger response message was sent to each peer
-	require.Len(t, sendCalls, 2)
+	require.Len(t, dispatcher.sendCalls, 2)
 
 	foundPeer1 := false
 	foundPeer2 := false
-	for _, call := range sendCalls {
+	for _, call := range dispatcher.sendCalls {
 		require.Equal(t, types.TriggerRegistrationStatus, call.msg.Method)
 		meta := call.msg.GetTriggerRegistrationMetadata()
 		require.Equal(t, types.RegistrationStatus_REGISTRATION_ERROR, meta.Status)
@@ -408,10 +394,10 @@ func TestMultipleAddedRequests_TriggerRegistrationInitiallyErrorsThenRecovers(t 
 	pr.AddRegistrationRequest(context.Background(), peerID3, rawRequest, callerDon, registrationExpiry)
 
 	// Confirm a trigger response message was sent to the new peer
-	require.Len(t, sendCalls, 3)
+	require.Len(t, dispatcher.sendCalls, 3)
 
 	foundPeer3 := false
-	for _, call := range sendCalls {
+	for _, call := range dispatcher.sendCalls {
 		if call.peerID == peerID3 {
 			foundPeer3 = true
 			require.Equal(t, types.TriggerRegistrationStatus, call.msg.Method)
@@ -428,9 +414,9 @@ func TestMultipleAddedRequests_TriggerRegistrationInitiallyErrorsThenRecovers(t 
 	pr.AddRegistrationRequest(context.Background(), peerID1, rawRequest, callerDon, registrationExpiry)
 
 	// Confirm a trigger response message was sent to peerID1 again
-	require.Len(t, sendCalls, 4)
+	require.Len(t, dispatcher.sendCalls, 4)
 
-	call := sendCalls[3]
+	call := dispatcher.sendCalls[3]
 	if call.peerID == peerID1 {
 		require.Equal(t, types.TriggerRegistrationStatus, call.msg.Method)
 		meta := call.msg.GetTriggerRegistrationMetadata()
@@ -438,4 +424,45 @@ func TestMultipleAddedRequests_TriggerRegistrationInitiallyErrorsThenRecovers(t 
 		require.Empty(t, meta.RegistrationError)
 		require.Equal(t, triggerID, meta.TriggerId)
 	}
+}
+
+type testDispatcher struct {
+	services.StateMachine
+	sendCalls []sendCall
+}
+
+func (d *testDispatcher) Send(peerID p2ptypes.PeerID, msgBody *types.MessageBody) error {
+	d.sendCalls = append(d.sendCalls, sendCall{peerID, msgBody})
+	return nil
+}
+func (d *testDispatcher) SetReceiver(capabilityID string, donID uint32, receiver types.Receiver) error {
+	return nil
+}
+
+func (d *testDispatcher) RemoveReceiver(capabilityID string, donID uint32) {}
+
+func (d *testDispatcher) SetReceiverForMethod(capabilityID string, donID uint32, method string, receiver types.Receiver) error {
+	return nil
+}
+
+func (d *testDispatcher) RemoveReceiverForMethod(capabilityID string, donID uint32, method string) {}
+
+func (d *testDispatcher) Start(ctx context.Context) error {
+	return nil
+}
+
+func (d *testDispatcher) Close() error {
+	return nil
+}
+
+func (d *testDispatcher) Ready() error {
+	return nil
+}
+
+func (d *testDispatcher) HealthReport() map[string]error {
+	return nil
+}
+
+func (d *testDispatcher) Name() string {
+	return ""
 }
