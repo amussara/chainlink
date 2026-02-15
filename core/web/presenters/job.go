@@ -14,10 +14,10 @@ import (
 	"github.com/smartcontractkit/chainlink-evm/pkg/types"
 	"github.com/smartcontractkit/chainlink-evm/pkg/utils/big"
 
+	"github.com/smartcontractkit/chainlink-common/keystore/corekeys"
+	"github.com/smartcontractkit/chainlink-common/keystore/corekeys/vrfkey/secp256k1"
 	clnull "github.com/smartcontractkit/chainlink/v2/core/null"
 	"github.com/smartcontractkit/chainlink/v2/core/services/job"
-	"github.com/smartcontractkit/chainlink/v2/core/services/keystore/keys"
-	"github.com/smartcontractkit/chainlink/v2/core/services/keystore/keys/vrfkey/secp256k1"
 	"github.com/smartcontractkit/chainlink/v2/core/services/pipeline"
 	"github.com/smartcontractkit/chainlink/v2/core/store/models"
 )
@@ -127,23 +127,23 @@ func NewFluxMonitorSpec(spec *job.FluxMonitorSpec) *FluxMonitorSpec {
 
 // OffChainReportingSpec defines the spec details of a OffChainReporting Job
 type OffChainReportingSpec struct {
-	ContractAddress                        types.EIP55Address  `json:"contractAddress"`
-	P2PV2Bootstrappers                     pq.StringArray      `json:"p2pv2Bootstrappers"`
-	IsBootstrapPeer                        bool                `json:"isBootstrapPeer"`
-	EncryptedOCRKeyBundleID                *keys.Sha256Hash    `json:"keyBundleID"`
-	TransmitterAddress                     *types.EIP55Address `json:"transmitterAddress"`
-	ObservationTimeout                     sqlutil.Interval    `json:"observationTimeout"`
-	BlockchainTimeout                      sqlutil.Interval    `json:"blockchainTimeout"`
-	ContractConfigTrackerSubscribeInterval sqlutil.Interval    `json:"contractConfigTrackerSubscribeInterval"`
-	ContractConfigTrackerPollInterval      sqlutil.Interval    `json:"contractConfigTrackerPollInterval"`
-	ContractConfigConfirmations            uint16              `json:"contractConfigConfirmations"`
-	CreatedAt                              time.Time           `json:"createdAt"`
-	UpdatedAt                              time.Time           `json:"updatedAt"`
-	EVMChainID                             *big.Big            `json:"evmChainID"`
-	DatabaseTimeout                        *sqlutil.Interval   `json:"databaseTimeout"`
-	ObservationGracePeriod                 *sqlutil.Interval   `json:"observationGracePeriod"`
-	ContractTransmitterTransmitTimeout     *sqlutil.Interval   `json:"contractTransmitterTransmitTimeout"`
-	CollectTelemetry                       bool                `json:"collectTelemetry,omitempty"`
+	ContractAddress                        types.EIP55Address   `json:"contractAddress"`
+	P2PV2Bootstrappers                     pq.StringArray       `json:"p2pv2Bootstrappers"`
+	IsBootstrapPeer                        bool                 `json:"isBootstrapPeer"`
+	EncryptedOCRKeyBundleID                *corekeys.Sha256Hash `json:"keyBundleID"`
+	TransmitterAddress                     *types.EIP55Address  `json:"transmitterAddress"`
+	ObservationTimeout                     sqlutil.Interval     `json:"observationTimeout"`
+	BlockchainTimeout                      sqlutil.Interval     `json:"blockchainTimeout"`
+	ContractConfigTrackerSubscribeInterval sqlutil.Interval     `json:"contractConfigTrackerSubscribeInterval"`
+	ContractConfigTrackerPollInterval      sqlutil.Interval     `json:"contractConfigTrackerPollInterval"`
+	ContractConfigConfirmations            uint16               `json:"contractConfigConfirmations"`
+	CreatedAt                              time.Time            `json:"createdAt"`
+	UpdatedAt                              time.Time            `json:"updatedAt"`
+	EVMChainID                             *big.Big             `json:"evmChainID"`
+	DatabaseTimeout                        *sqlutil.Interval    `json:"databaseTimeout"`
+	ObservationGracePeriod                 *sqlutil.Interval    `json:"observationGracePeriod"`
+	ContractTransmitterTransmitTimeout     *sqlutil.Interval    `json:"contractTransmitterTransmitTimeout"`
+	CollectTelemetry                       bool                 `json:"collectTelemetry,omitempty"`
 }
 
 // NewOffChainReportingSpec initializes a new OffChainReportingSpec from a
