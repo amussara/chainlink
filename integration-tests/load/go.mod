@@ -12,8 +12,8 @@ replace github.com/smartcontractkit/chainlink/integration-tests => ../
 // Using a separate `require` here to avoid surrounding line changes
 // creating potential merge conflicts.
 require (
-	github.com/smartcontractkit/chainlink/deployment v0.0.0-20251020210257-0a6ec41648b4
-	github.com/smartcontractkit/chainlink/integration-tests v0.0.0-20251020210257-0a6ec41648b4
+	github.com/smartcontractkit/chainlink/deployment v0.0.0-20260216194408-ce1777e3f6cd
+	github.com/smartcontractkit/chainlink/integration-tests v0.0.0-20260216194408-ce1777e3f6cd
 	github.com/smartcontractkit/chainlink/v2 v2.29.0
 )
 
